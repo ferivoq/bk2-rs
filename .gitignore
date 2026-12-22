@@ -1,0 +1,11 @@
+/target/
+/vendor/bink2/target/
+/vendor/bink2/Cargo.lock
+*.bk2
+*.bik
+*.rgba
+*.pcm
+*.yuv
+*.wav
+*.dll
+*.exe
