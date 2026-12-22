@@ -82,6 +82,26 @@ BK2_SAMPLE=movie.bk2 cargo test --release --test stream -- --ignored
 Default tests generate synthetic pictures and audio in memory. The optional
 test compares seeking near a keyframe to linear decoding of a local movie.
 
+### Steam edition of STEINS;GATE
+
+The initial Linux test ran `bk2 check` to EOF on both sets of installed
+movies. All files used revision KB2j. Each set contained 33 movies with
+stereo audio and four silent movies with alpha.
+
+| Resolution | Files decoded | Video frames | Audio sample frames |
+| --- | ---: | ---: | ---: |
+| 1280 × 720 | 37 / 37 | 51,530 | 82,810,708 |
+| 1920 × 1080 | 37 / 37 | 52,199 | 82,786,595 |
+
+Packet seeks matched linear decoding on eight files. A separate spot check
+compared the RGBA output with six 720p effect frames and one 1080p cutscene
+frame from the original decoder. Alpha matched exactly in those samples.
+The maximum absolute RGB difference was one level per 8-bit channel.
+
+The full-file check verifies decoding and slice alignment. The spot check
+covers only those seven pictures. Full visual equivalence, audio sample
+accuracy and in-engine playback timing remain unverified.
+
 ## License
 
 [Apache-2.0](LICENSE). See [CREDITS.md](CREDITS.md) for attribution. No game
