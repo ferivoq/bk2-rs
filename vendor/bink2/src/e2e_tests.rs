@@ -1,4 +1,5 @@
 //! Synthetic end-to-end tests: video packets built bit by bit from the spec.
+// Modified by bk2-rs to test constant alpha and subsequent inter prediction.
 
 use crate::container::tests::build_file;
 use crate::container::Container;
@@ -62,6 +63,23 @@ fn assert_flat(v: &[u8], val: u8, what: &str) {
         "{what} not flat {val}: {:?}",
         &v[..v.len().min(16)]
     );
+}
+
+#[test]
+fn j_constant_alpha_is_a_reference_for_skip() {
+    let mut dec = Decoder::with_params(b'j', 32, 64, crate::container::VIDEO_FLAG_ALPHA).unwrap();
+    let mut key = BitWriter::default();
+    g_flat_intra_mb(&mut key, false);
+    let row = key.finish();
+    let flags = (255 << 24) | 0x80000;
+    let f = dec.decode(&packet(flags, &[row.clone(), row]), true).unwrap();
+    assert_flat(&f.y, 128, "constant alpha keyframe luma");
+    assert_flat(f.alpha.as_ref().unwrap(), 255, "constant alpha keyframe");
+    assert!(dec.slice_reports().iter().all(|s| s.in_sync()));
+    let p = dec.decode(&packet(0, &[vec![0], vec![0]]), false).unwrap();
+    assert_eq!(p.alpha, f.alpha);
+    assert_eq!(p.y, f.y);
+    assert!(dec.slice_reports().iter().all(|s| s.in_sync()));
 }
 
 #[test]

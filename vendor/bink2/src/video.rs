@@ -1,4 +1,5 @@
 //! Video packet decoding shared by both variants (SPEC §3, §4.6–§4.8).
+// Modified by bk2-rs to decode KB2j frames with a constant alpha plane.
 
 use crate::bits::BitReader;
 use crate::container::{is_float_revision, is_known_revision, Header, MAX_HEIGHT, MAX_WIDTH};
@@ -960,11 +961,15 @@ impl Decoder {
         for b in &mut self.blocks {
             b.reset();
         }
+        // A KB2j frame can signal a single alpha value in the high byte.
+        // Such slices contain no alpha coefficients. Keep the allocated plane
+        // for output and for subsequent inter-frame prediction.
+        let flat_alpha = self.has_alpha && self.revision == b'j' && hdr.frame_flags & 0x80000 != 0;
         let shared = SliceShared {
             refr: if keyframe { None } else { self.reference.as_ref() },
             keyframe,
             frame_flags: hdr.frame_flags,
-            has_alpha: self.has_alpha,
+            has_alpha: self.has_alpha && !flat_alpha,
             pic_w: self.width as i64,
             pic_h: self.height as i64,
             hidden_h16: (!is_float_revision(self.revision)).then(|| ceil_to(self.height as u32, 16) as i64),
@@ -1040,6 +1045,9 @@ impl Decoder {
                 hdr.col_flags.as_deref(),
                 self.threads,
             );
+        }
+        if flat_alpha {
+            cur.planes[3].data.fill((hdr.frame_flags >> 24) as u8);
         }
         cur.extend_edges();
         let out = self.output(&cur, keyframe);
